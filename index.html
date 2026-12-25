@@ -53,6 +53,8 @@
         </button>
       </header>
       <dl>
+        <dt>开始对弈</dt>
+        <dd>点棋盘靠近，再点对弈</dd>
         <dt>环绕棋桌</dt>
         <dd>左键拖动 / 单指拖动</dd>
         <dt>转头环视</dt>
@@ -65,6 +67,136 @@
         <dd>按 H 键</dd>
       </dl>
       <p>可用方向键环绕，按住 Shift 环视，按 + 或 − 缩放。</p>
+    </dialog>
+    <button id="settings" class="glass" title="对弈设置" aria-label="对弈设置" aria-haspopup="dialog">
+      <svg viewBox="0 0 24 24">
+        <path
+          d="m9.6 4 .6-2h3.6l.6 2 2.1 1.2 2.2-.44 1.8 3.1-1.5 1.7v2.87l1.5 1.7-1.8 3.1-2.2-.44-2.1 1.2-.6 2h-3.6l-.6-2-2.1-1.2-2.2.44-1.8-3.1 1.5-1.7V9.56l-1.5-1.7 1.8-3.1 2.2.44Z"
+          transform="translate(0 1)"
+        />
+        <circle cx="12" cy="12" r="3.2" />
+      </svg>
+      设置
+    </button>
+    <button id="play" class="primary" hidden><img src="./seal.svg" alt="" />开始对弈</button>
+    <section id="game" hidden aria-label="棋局">
+      <div id="squares" role="group" aria-label="棋盘"></div>
+      <div id="turn" class="glass">
+        <div id="headline" role="status"></div>
+        <div id="detail"><span id="player"></span><time id="clock"></time></div>
+      </div>
+      <div id="commands" class="glass">
+        <button id="undo">
+          <svg viewBox="0 0 24 24"><path d="M8 4 3 9l5 5M4 9h10a6 6 0 1 1 0 12h-3" /></svg>悔棋
+        </button>
+        <button id="pause">暂停</button>
+        <button id="restart">重开</button>
+        <button id="leave">离桌</button>
+      </div>
+    </section>
+    <dialog id="options" aria-labelledby="options-title">
+      <header>
+        <h2 id="options-title">棋室设置</h2>
+        <button id="close-options" aria-label="关闭">
+          <svg viewBox="0 0 24 24"><path d="M5 5l14 14M5 19 19 5" /></svg>
+        </button>
+      </header>
+      <div class="tabs">
+        <button aria-pressed="true" data-page="play-options">对弈</button>
+        <button aria-pressed="false" data-page="rules-info">规则引擎</button>
+        <button aria-pressed="false" data-page="bot-info">Bot API</button>
+      </div>
+      <div id="play-options">
+        <div class="segments">
+          <button data-mode="solo" aria-pressed="true">人机对战</button>
+          <button data-mode="local" aria-pressed="false">人人对战</button>
+          <button data-mode="auto" aria-pressed="false">Bot 对战</button>
+        </div>
+        <label class="option"
+          >我方执子<select id="side">
+            <option value="red">红方 · 先行</option>
+            <option value="black">黑方 · 后行</option>
+          </select></label
+        >
+        <label class="option">红方 Bot<select id="red-engine"></select></label>
+        <label class="option">黑方 Bot<select id="black-engine"></select></label>
+        <label class="option"
+          >Bot 每步限时<select id="bot-limit">
+            <option value="500">0.5 秒</option>
+            <option value="1000">1 秒</option>
+            <option value="2000" selected>2 秒</option>
+            <option value="3000">3 秒</option>
+            <option value="5000">5 秒</option>
+            <option value="10000">10 秒</option>
+            <option value="15000">15 秒</option>
+            <option value="30000">30 秒</option>
+            <option value="60000">60 秒</option>
+          </select></label
+        >
+        <label class="option"
+          >玩家每步限时<select id="human-limit">
+            <option value="0">不限时</option>
+            <option value="5000">5 秒</option>
+            <option value="15000">15 秒</option>
+            <option value="30000">30 秒</option>
+            <option value="60000">60 秒</option>
+            <option value="120000">120 秒</option>
+          </select></label
+        >
+        <button id="import-link" class="text-link">＋ 导入 JavaScript Bot</button>
+        <p id="setup-note"></p>
+      </div>
+      <div id="rules-info" hidden>
+        <label class="option">标记合法落点<input id="show-hints" type="checkbox" checked /></label>
+        <label class="option">标记上一步<input id="show-last" type="checkbox" checked /></label>
+        <h3>中国象棋 · 红先黑后</h3>
+        <p>
+          点选棋子，再点目标交叉点。马受蹩腿限制，相象不能塞眼或过河，炮吃子须隔一子。将帅不出九宫，不可照面或送将。
+        </p>
+        <p>被将军必须应将。将死、困毙、超时均判负。Bot 返回非法走法或运行出错也判负。</p>
+        <h3>重复局面与和棋</h3>
+        <p>
+          相同棋形和行棋方第三次出现时，单方长将者负，其次判单方长捉者负，其他重复判和。长捉按持续新攻同一无根子判定，将帅、兵卒不计捉，未过河兵卒不作目标。
+        </p>
+        <p>连续 120 手未吃子，或双方只剩将帅士象，判和。</p>
+      </div>
+      <div id="bot-info" hidden>
+        <h3>本地引擎 · Arena API v1</h3>
+        <p>
+          选择单个自包含的 JS 模块，最大 2 MiB。外部脚本在独立 Worker 的 QuickJS
+          沙箱中运行，无法联网、访问页面和存储或加载其他模块。刷新即清除导入。
+        </p>
+        <button id="import" class="secondary">选择 JS 文件</button>
+        <a class="sample" href="./example-bot.js" download>下载示例 Bot</a>
+        <input
+          id="bot-file"
+          type="file"
+          accept=".js,.mjs,text/javascript,application/javascript,text/plain"
+          hidden
+        />
+        <p id="import-status" role="status"></p>
+        <ul id="bot-list"></ul>
+        <pre>
+export function chooseMove(position) {
+  return position.legalMoves[0]
+}</pre
+        >
+        <p>
+          返回 { from, to } 或解析为该对象的 Promise。board 为 90 格数组，红方视角从左上角开始，逐行编号
+          0–89，空位为 null。K A E H R C P 对应帅仕相马车炮兵，红大写、黑小写。
+        </p>
+        <p>
+          另有 version、turn（red / black）、check、legalMoves、history 和 timeLimitMs。每步均会重新校验。
+        </p>
+      </div>
+      <footer>
+        <button id="back">保存并返回</button><button class="primary" id="start">开始对弈</button>
+      </footer>
+    </dialog>
+    <dialog id="confirm" aria-labelledby="confirm-title">
+      <h2 id="confirm-title"></h2>
+      <p>当前棋局和走子记录将清除。</p>
+      <footer><button id="cancel">取消</button><button id="proceed" class="primary">确认</button></footer>
     </dialog>
     <div id="status" role="status">正在载入棋室…</div>
     <script type="module" src="/src/main.ts"></script>

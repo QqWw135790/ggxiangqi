@@ -6,12 +6,18 @@
   "scripts": {
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "test": "npm run test:unit && npm run test:browser",
+    "test:unit": "node --experimental-strip-types --test --experimental-test-isolation=none tests/*.test.mjs",
+    "test:browser": "playwright test"
   },
   "dependencies": {
+    "@jitl/quickjs-singlefile-browser-release-sync": "^0.32.0",
+    "quickjs-emscripten-core": "^0.32.0",
     "three": "0.180.0"
   },
   "devDependencies": {
+    "@playwright/test": "^1.66.1",
     "@types/three": "^0.180.0",
     "typescript": "^5.9.3",
     "vite": "^7.3.1"

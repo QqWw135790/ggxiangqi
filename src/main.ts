@@ -1,5 +1,6 @@
 import * as T from 'three'
-import { createBoard } from './board'
+import { setupGame } from './game'
+import { createBoard, createMatchBoard } from './board'
 import { createBonsai } from './bonsai'
 import { cameraController } from './camera'
 import { createFurnishings } from './furnish'
@@ -35,6 +36,19 @@ async function start() {
     pending = false,
     idleTimer = 0
   const controller = cameraController(camera, canvas, request)
+  let live: ReturnType<typeof createMatchBoard> | undefined
+  const syncGame = setupGame(controller, (position, flipped) => {
+    if (!live) {
+      live = createMatchBoard()
+      live.group.position.y = tabletop
+      scene.add(live.group)
+    }
+    board.visible = !position
+    live.group.visible = !!position
+    if (position) live.update(position.board, flipped)
+    renderer.shadowMap.needsUpdate = true
+    request()
+  })
   function request() {
     if (!pending) {
       clearTimeout(idleTimer)
@@ -60,6 +74,7 @@ async function start() {
     lighting(still ? 0 : ms / 1000)
     tea.update(still ? 0 : ms / 1000)
     renderer.render(scene, camera)
+    syncGame()
     if (!still) {
       if (moving) request()
       else idleTimer = window.setTimeout(request, mobile ? 44 : 26)

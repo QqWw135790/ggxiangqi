@@ -126,6 +126,16 @@ function drawGrid(pen: Pen) {
   river.forEach((file, i) => pen.fillText('楚河汉界'[i], 144 + file * 192, 1061))
 }
 
+function stoneShadow(pen: Pen, a: number, b: number) {
+  const shade = pen.createRadialGradient(a, b, 66, a, b, 125)
+  shade.addColorStop(0, 'rgba(36,11,0,0.92)')
+  shade.addColorStop(0.25, 'rgba(44,12,1,0.57)')
+  shade.addColorStop(0.56, 'rgba(44,12,1,0.12)')
+  shade.addColorStop(1, 'rgba(46,13,1,0)')
+  pen.fillStyle = shade
+  pen.fillRect(a - 125, b - 125, 250, 250)
+}
+
 function slab(stones: Stone[]) {
   // One UV atlas holds the board and a narrow strip for the polished edges.
   const w = 1824,
@@ -164,15 +174,7 @@ function slab(stones: Stone[]) {
   drawGrid(pen)
   // Bake the stationary pieces' contact shadows in board space.
   for (const { x, z } of stones) {
-    const a = w * (0.5 + x / W),
-      b = d * (0.5 + z / D)
-    const shade = pen.createRadialGradient(a, b, 66, a, b, 125)
-    shade.addColorStop(0, 'rgba(36,11,0,0.92)')
-    shade.addColorStop(0.25, 'rgba(44,12,1,0.57)')
-    shade.addColorStop(0.56, 'rgba(44,12,1,0.12)')
-    shade.addColorStop(1, 'rgba(46,13,1,0)')
-    pen.fillStyle = shade
-    pen.fillRect(a - 125, b - 125, 250, 250)
+    stoneShadow(pen, w * (0.5 + x / W), d * (0.5 + z / D))
   }
   const shape = new RoundedBoxGeometry(W, H, D, 3, 0.004)
   const { position: p, uv } = shape.attributes
@@ -297,4 +299,69 @@ export function createBoard(): THREE.Group {
   pieces.castShadow = pieces.receiveShadow = true
   board.add(surface, pieces, contactShadow())
   return board
+}
+
+// Atlas order follows glyphs, with red first and black second.
+const pieceCodes = 'RHEAKCPrheakcp'
+const capacity = 32
+
+export function createMatchBoard() {
+  const group = new THREE.Group()
+  const surface = slab([])
+  const finish = stoneFinish()
+  // A little reflected light keeps pigment and grain readable in the window shadows.
+  finish.emissiveMap = finish.map
+  finish.emissive.setRGB(0.22, 0.19, 0.16)
+  surface.material.emissiveMap = surface.material.map
+  surface.material.emissive.setRGB(0.12, 0.1, 0.08)
+
+  // Allocate each of the fourteen turned forms once. Captures and restarts only
+  // update the geometry references and transforms of the same 32 instances.
+  const forms = Array.from(pieceCodes, (_, id) => turnedStone({ id, x: 0, z: 0, angle: 0 }))
+  const pieces = new THREE.BatchedMesh(
+    capacity,
+    forms[0].attributes.position.count * forms.length,
+    forms[0].index!.count * forms.length,
+    finish,
+  )
+  const shapes = forms.map((form) => pieces.addGeometry(form))
+  const slots = Array.from({ length: capacity }, () => pieces.addInstance(shapes[0]))
+  pieces.sortObjects = false
+  surface.castShadow = surface.receiveShadow = true
+  pieces.castShadow = pieces.receiveShadow = true
+
+  const pen = canvas(250, 250)
+  stoneShadow(pen, 125, 125)
+  const map = new THREE.CanvasTexture(pen.canvas)
+  map.colorSpace = THREE.SRGBColorSpace
+  const size = (250 * pitch) / 192
+  const shadows = new THREE.InstancedMesh(
+    new THREE.PlaneGeometry(size, size).rotateX(-Math.PI / 2).translate(0, H + 0.0003, 0),
+    new THREE.MeshBasicMaterial({ map, transparent: true, depthWrite: false }),
+    capacity,
+  )
+  // The first position rendered may be an endgame. Bound every possible square.
+  pieces.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, H, 0), Math.hypot(W, D) / 2)
+  shadows.boundingSphere = pieces.boundingSphere.clone()
+  group.add(surface, pieces, shadows, contactShadow())
+
+  const matrix = new THREE.Matrix4()
+  function update(board: (string | null)[], flipped: boolean) {
+    let count = 0
+    board.forEach((piece, square) => {
+      if (!piece) return
+      const index = flipped ? 89 - square : square
+      matrix.makeTranslation(((index % 9) - 4) * pitch, 0, (Math.floor(index / 9) - 4.5) * pitch)
+      const slot = slots[count]
+      pieces.setGeometryIdAt(slot, shapes[pieceCodes.indexOf(piece)])
+      pieces.setMatrixAt(slot, matrix)
+      pieces.setVisibleAt(slot, true)
+      shadows.setMatrixAt(count++, matrix)
+    })
+    for (let i = count; i < capacity; i++) pieces.setVisibleAt(slots[i], false)
+    shadows.count = count
+    shadows.instanceMatrix.needsUpdate = true
+  }
+  update([], false)
+  return { group, update }
 }

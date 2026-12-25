@@ -11,7 +11,7 @@ export function setupHud(preset: (k: Preset) => void, mobile: boolean) {
   const dismiss = () => {
     hint.style.opacity = '0'
   }
-  hint.textContent = mobile ? '单指环绕 · 双指缩放或平移' : '左键环绕　·　滚轮缩放　·　右键环视'
+  hint.textContent = mobile ? '轻点棋盘靠近 · 单指环绕 · 双指缩放' : '点击棋盘靠近　·　滚轮缩放　·　右键环视'
   window.setTimeout(dismiss, 4800)
   document.addEventListener('pointerdown', dismiss, { once: true })
   document.addEventListener('wheel', dismiss, { once: true })
@@ -37,6 +37,7 @@ export function setupHud(preset: (k: Preset) => void, mobile: boolean) {
   window.addEventListener('keydown', (e) => {
     dismiss()
     if (e.key === 'Escape') showMenu(false)
+    if (document.querySelector('dialog[open]') || document.body.classList.contains('playing')) return
     if (e.key.toLowerCase() === 'h' && !help.open && !e.ctrlKey && !e.metaKey) hud.hidden = !hud.hidden
   })
   byId('reset').onclick = () => preset('window')
