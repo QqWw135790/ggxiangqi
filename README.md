@@ -1,5 +1,7 @@
 # 暮光棋室
 
+[下载安卓正式版](https://github.com/QqWw135790/ggxiangqi/releases/latest/download/ggxiangqi.apk) · [Android 编译与签名说明](android/README.md)
+
 一间可以环视的中式书房。夕阳穿过木格窗，照在一局未完的中国象棋上。可以从窗边看晚霞、俯身读棋，也可以点棋盘靠近，和朋友或 Bot 从初始局面开始对弈。
 
 ![临窗视角的棋盘、松树与茶具](public/window.jpg)

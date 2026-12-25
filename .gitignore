@@ -5,3 +5,10 @@ dist/
 
 test-results/
 playwright-report/
+
+android/out/
+*.jks
+*.p12
+*.keystore
+*.apk
+*.idsig

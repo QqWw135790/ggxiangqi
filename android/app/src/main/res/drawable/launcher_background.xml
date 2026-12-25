@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt"
+    android:width="108dp" android:height="108dp"
+    android:viewportWidth="108" android:viewportHeight="108">
+    <path android:pathData="M0,0 H108 V108 H0 Z">
+        <aapt:attr name="android:fillColor">
+            <gradient android:startX="54" android:startY="12" android:endX="54" android:endY="96"
+                android:startColor="#72201E" android:centerColor="#E76232" android:endColor="#FFB75D" />
+        </aapt:attr>
+    </path>
+    <!-- The mountain silhouettes extend past the visible adaptive mask. -->
+    <path android:fillColor="#A73C23"
+        android:pathData="M0,46 L9,41 L21,51 L25,49 L37,59 L78,57 L91,43 L97,46 L108,36 V108 H0 Z" />
+    <path android:fillColor="#712120"
+        android:pathData="M0,58 L14,52 L24,61 L31,58 L50,72 H70 L92,52 L97,56 L108,46 V108 H0 Z" />
+    <path android:fillColor="#45161B"
+        android:pathData="M0,67 Q26,61 46,81 Q67,80 84,67 Q97,65 108,56 V108 H0 Z" />
+</vector>

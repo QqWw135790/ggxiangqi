@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">暮光棋室</string>
+    <style name="Room" parent="@android:style/Theme.Material.NoActionBar">
+        <item name="android:windowBackground">#241612</item>
+        <item name="android:statusBarColor">#241612</item>
+        <item name="android:navigationBarColor">#241612</item>
+        <item name="android:colorAccent">#ffde96</item>
+    </style>
+</resources>

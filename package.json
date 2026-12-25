@@ -9,7 +9,8 @@
     "preview": "vite preview",
     "test": "npm run test:unit && npm run test:browser",
     "test:unit": "node --experimental-strip-types --test --experimental-test-isolation=none tests/*.test.mjs",
-    "test:browser": "playwright test"
+    "test:browser": "playwright test",
+    "android": "bash android/build.sh preview && bash android/sign.sh preview"
   },
   "dependencies": {
     "@jitl/quickjs-singlefile-browser-release-sync": "^0.32.0",
