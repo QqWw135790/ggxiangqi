@@ -1,57 +1,98 @@
 name: Android APK
 on:
   push:
-    branches: [main, android-apk]
+    branches: [main]
     tags: ['v*']
   workflow_dispatch:
+
 permissions:
   contents: read
+
+concurrency:
+  group: android-${{ github.ref }}
+  cancel-in-progress: false
+
 jobs:
   build:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    outputs:
+      publish: ${{ steps.package.outputs.publish }}
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v5
         with:
           node-version: '24'
           cache: npm
-      - uses: actions/setup-java@v4
+      - uses: actions/setup-java@v5
         with:
           distribution: temurin
           java-version: '21'
-      - uses: android-actions/setup-android@v3
+      - name: Check Android SDK
+        run: |
+          if [[ ! -f "$ANDROID_HOME/platforms/android-35/android.jar" || ! -x "$ANDROID_HOME/build-tools/35.0.0/aapt2" ]]; then
+            "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-35" "build-tools;35.0.0"
+          fi
       - run: npm ci
       - run: npm run test:unit
-      - run: npm run build
-      - run: npm install --no-save --package-lock=false @capacitor/core@7.4.3 @capacitor/cli@7.4.3 @capacitor/android@7.4.3
-      - run: npx cap add android
-      - run: npx cap sync android
-      - run: |
-          cd android
-          chmod +x gradlew
-          ./gradlew assembleDebug
-      - run: cp android/app/build/outputs/apk/debug/app-debug.apk ggxiangqi.apk
-      - uses: actions/upload-artifact@v4
+      - name: Compile offline Android application
+        run: |
+          if [[ "$GITHUB_REF_TYPE" == tag ]]; then
+            VERSION_NAME="${GITHUB_REF_NAME#v}" bash android/build.sh release
+          else
+            bash android/build.sh preview
+          fi
+      - name: Sign and verify APK
+        id: package
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ github.ref_type == 'tag' && secrets.ANDROID_KEYSTORE_BASE64 || '' }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ github.ref_type == 'tag' && secrets.ANDROID_KEYSTORE_PASSWORD || '' }}
+        run: |
+          if [[ "$GITHUB_REF_TYPE" != tag ]]; then
+            bash android/sign.sh preview
+          elif [[ -n "$ANDROID_KEYSTORE_BASE64" && -n "$ANDROID_KEYSTORE_PASSWORD" ]]; then
+            bash android/sign.sh release
+          else
+            echo "::warning::No signing secrets. Only the unsigned build will be archived for offline signing."
+            exit 0
+          fi
+          echo 'publish=true' >> "$GITHUB_OUTPUT"
+      - uses: actions/upload-artifact@v5
         with:
           name: ggxiangqi-apk
-          path: ggxiangqi.apk
+          path: |
+            android/out/ggxiangqi.apk*
+            android/out/release-unsigned.apk
+          if-no-files-found: error
+          retention-days: 14
+
   release:
     needs: build
-    if: github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v')
-    runs-on: ubuntu-latest
+    if: needs.build.outputs.publish == 'true' && (github.ref == 'refs/heads/main' || github.ref_type == 'tag')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
     permissions:
       contents: write
     steps:
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v6
         with:
           name: ggxiangqi-apk
-      - env:
+      - name: Publish to GitHub Releases
+        env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
         run: |
-          if [[ "$GITHUB_REF" == refs/tags/* ]]; then
+          sha256sum -c ggxiangqi.apk.sha256
+          if [[ "$GITHUB_REF_TYPE" == tag ]]; then
             tag="$GITHUB_REF_NAME"
+            flags=(--verify-tag)
+            notes='安卓正式版。需要 Android 8.0 或更新版本、支持 WebGL 2 的 Android System WebView。'
           else
-            tag="android-$GITHUB_RUN_NUMBER"
+            tag="android-$GITHUB_RUN_NUMBER-$GITHUB_RUN_ATTEMPT"
+            flags=(--prerelease --target "$GITHUB_SHA")
+            notes='预览包，和正式版可并存。每次构建使用临时签名，更新预览版需先卸载旧预览包。'
           fi
-          gh release create "$tag" ggxiangqi.apk --target "$GITHUB_SHA" --title "暮光棋室 Android $tag" --notes "Android debug-signed test APK. Requires WebGL 2 support." --prerelease
+          gh release create "$tag" ggxiangqi.apk ggxiangqi.apk.sha256 "${flags[@]}" \
+            --title "暮光棋室 Android $tag" --notes "$notes"
