@@ -1,0 +1,29 @@
+name: Publish offline-signed Android v1.0.1
+on:
+  push:
+    branches: [release-offline/v1.0.1]
+permissions:
+  contents: write
+jobs:
+  publish:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - name: Publish the locally signed package for the main source commit
+        working-directory: signed
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          sha256sum -c ggxiangqi.apk.sha256
+          gh release create v1.0.1 ggxiangqi.apk ggxiangqi.apk.sha256 \
+            --target 9773b0ac221f4484ac423a2e042f0f5c62527efa --latest \
+            --title '暮光棋室 v1.0.1 · Android 8 兼容修复' \
+            --notes '下载 ggxiangqi.apk 安装。沿用 v1.0.0 正式版签名，可直接覆盖升级。
+
+          修复旧版 WebView 停在「正在载入棋室」、画面缩到左上角的问题。Android 8.x 默认显示轻量模式，点「开始对弈」即可下棋。内置 gpt 6.2 astra，支持人机对战、同屏双人、Bot 对战、限时和悔棋。
+
+          系统提供 WebGL 2 时可选「尝试 3D 棋室」。3D 初始化失败时会切回轻量模式。旧版 WebView 只启用内置 Bot，外部 JS 引擎需要支持安全沙箱的新版内核。应用仍可离线运行，无联网权限。'
