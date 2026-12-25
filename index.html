@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+    <meta name="theme-color" content="#241612" />
+    <title>暮光棋室 · 象棋观景</title>
+    <link rel="icon" href="./seal.svg" type="image/svg+xml" />
+    <link rel="preload" href="./brush.ttf" as="font" type="font/ttf" crossorigin />
+    <link rel="stylesheet" href="/src/style.css" />
+  </head>
+  <body>
+    <canvas id="scene" aria-label="可环视的黄昏象棋室" tabindex="0"></canvas>
+    <main id="hud">
+      <h1>暮光棋室<img src="./seal.svg" alt="" /></h1>
+      <aside id="hint"></aside>
+      <nav aria-label="棋室工具">
+        <button id="views" aria-label="切换视角" title="切换视角" aria-controls="menu" aria-expanded="false">
+          <svg viewBox="0 0 24 24">
+            <path d="M3 8V5q0-2 2-2h3m8 0h3q2 0 2 2v3M3 16v3q0 2 2 2h3m8 0h3q2 0 2-2v-3" />
+            <path d="M4 12q8-10 16 0-8 10-16 0Z" />
+            <circle cx="12" cy="12" r="2" />
+          </svg>
+        </button>
+        <button id="reset" aria-label="复位视角" title="复位视角 (R)">
+          <svg viewBox="0 0 24 24"><path d="M3.8 9a8.6 8.6 0 1 1 .2 7M3.5 4v5.5H9" /></svg>
+        </button>
+        <button id="help" aria-label="操作说明" title="操作说明">
+          <svg viewBox="0 0 24 24">
+            <circle cx="12" cy="12" r="9.2" />
+            <path d="M9 9a3 3 0 1 1 4.5 2.6q-1.5.8-1.5 2.3M12 17h.01" />
+          </svg>
+        </button>
+        <button id="fullscreen" aria-label="进入全屏" title="进入全屏">
+          <svg viewBox="0 0 24 24">
+            <path
+              d="M3.5 9V5q0-1.5 1.5-1.5h4m6 0h4q1.5 0 1.5 1.5v4m0 6v4q0 1.5-1.5 1.5h-4m-6 0H5q-1.5 0-1.5-1.5v-4"
+            />
+          </svg>
+        </button>
+        <div id="menu" hidden>
+          <button data-view="window">临窗 <kbd>1</kbd></button>
+          <button data-view="board">俯瞰棋局 <kbd>2</kbd></button>
+          <button data-view="room">环顾书房 <kbd>3</kbd></button>
+        </div>
+      </nav>
+    </main>
+    <dialog aria-labelledby="help-title">
+      <header>
+        <h2 id="help-title">操作说明</h2>
+        <button aria-label="关闭">
+          <svg viewBox="0 0 24 24"><path d="M5 5l14 14M5 19 19 5" /></svg>
+        </button>
+      </header>
+      <dl>
+        <dt>环绕棋桌</dt>
+        <dd>左键拖动 / 单指拖动</dd>
+        <dt>转头环视</dt>
+        <dd>右键拖动 / 双指平移</dd>
+        <dt>拉近拉远</dt>
+        <dd>滚轮 / 双指缩放</dd>
+        <dt>复位视角</dt>
+        <dd>双击画面 / 按 R 键</dd>
+        <dt>隐藏或显示界面</dt>
+        <dd>按 H 键</dd>
+      </dl>
+      <p>可用方向键环绕，按住 Shift 环视，按 + 或 − 缩放。</p>
+    </dialog>
+    <div id="status" role="status">正在载入棋室…</div>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>
