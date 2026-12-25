@@ -120,19 +120,20 @@ function motes() {
   return new T.Points(geometry, material)
 }
 
-export function lightRoom(scene: T.Scene, renderer: T.WebGLRenderer, mobile: boolean) {
+export function lightRoom(scene: T.Scene, renderer: T.WebGLRenderer, mobile: boolean, lowPower = false) {
   scene.add(view())
-  scene.environment = reflections()
+  if (!lowPower && renderer.extensions.has('EXT_color_buffer_float')) scene.environment = reflections()
   scene.environmentIntensity = 0.45
   scene.background = new T.Color(0xefba83)
   scene.fog = new T.FogExp2(0x744731, 0.068)
-  const sky = new T.HemisphereLight(0xfff3ed, 0xc5896c, 0.53)
+  const sky = new T.HemisphereLight(0xfff3ed, 0xc5896c, scene.environment ? 0.53 : 0.85)
   const sun = new T.DirectionalLight(0xffcf88, 9.3)
   sun.position.set(-6, 2.83, -2.69)
   sun.target.position.set(0, 0.85, 0)
   sun.castShadow = true
   const shadow = sun.shadow
-  shadow.mapSize.set(mobile ? 1536 : 3072, mobile ? 1024 : 2048)
+  const shadowSize = lowPower ? 768 : mobile ? 1536 : 3072
+  shadow.mapSize.set(shadowSize, (shadowSize * 2) / 3)
   Object.assign(shadow.camera, { left: -3.85, right: 3.65, bottom: -1.45, top: 3.65, near: 0.3, far: 14 })
   shadow.camera.updateProjectionMatrix()
   shadow.bias = -0.00005

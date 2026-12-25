@@ -1,3 +1,4 @@
+import { boardStep } from './layout.ts'
 import { MathUtils, PerspectiveCamera, Plane, Raycaster, Vector2, Vector3 } from 'three'
 
 const { clamp, degToRad } = MathUtils
@@ -103,8 +104,7 @@ export function cameraController(
     // Fit the 3D grid to the same CSS-pixel pitch as the interactive targets.
     const w = canvas.clientWidth,
       h = canvas.clientHeight
-    const wide = w / h >= 1.35
-    step = Math.max(14, Math.min((w - (wide ? 220 : 16)) / 9.6, (h - (wide ? 30 : 156)) / 10.6))
+    step = boardStep(w, h)
     const matchFov = MathUtils.radToDeg(2 * Math.atan((0.03 * h) / (step * matchDistance)))
     camera.fov = MathUtils.lerp(roomFov, matchFov, view.framing)
     camera.updateProjectionMatrix()
@@ -220,7 +220,7 @@ export function cameraController(
       Home: () => preset('window'),
       r: () => preset('window'),
     }
-    if (Object.hasOwn(actions, e.key)) {
+    if (Object.prototype.hasOwnProperty.call(actions, e.key)) {
       e.preventDefault()
       actions[e.key]()
     }

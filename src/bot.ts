@@ -1,5 +1,7 @@
 import type { Move, Position } from './rules'
 
+// The classic build omits QuickJS. Only the trusted built-in worker is allowed there.
+export const supportsImports = !import.meta.env.CLASSIC && typeof WebAssembly !== 'undefined'
 export const builtInName = 'gpt 6.2 astra'
 export const maxSourceBytes = 2 * 1024 * 1024
 
@@ -15,7 +17,7 @@ export function runBot(
   source: string | null,
   position: Position,
   timeLimitMs: number,
-  signal: AbortSignal,
+  signal: EventTarget & { readonly aborted: boolean },
   onStart?: () => void,
 ): Promise<Move> {
   return new Promise((resolve, reject) => {
@@ -24,7 +26,7 @@ export function runBot(
       !Number.isInteger(timeLimitMs) ||
       timeLimitMs <= 0 ||
       timeLimitMs > 60000 ||
-      (source !== null && (typeof source !== 'string' || source.length > maxSourceBytes))
+      (source !== null && (!supportsImports || typeof source !== 'string' || source.length > maxSourceBytes))
     ) {
       return reject(new Error('exception'))
     }
@@ -37,10 +39,14 @@ export function runBot(
     let worker: Worker
     try {
       // Only the reviewed, bundled engine is native. No user-controlled Worker URLs.
-      worker =
-        source === null
-          ? new Worker(new URL('./bots/native.worker.ts', import.meta.url), { type: 'module' })
-          : new Worker(new URL('./bots/sandbox.worker.ts', import.meta.url), { type: 'module' })
+      if (import.meta.env.CLASSIC) {
+        worker = new Worker('./astra-classic.js')
+      } else {
+        worker =
+          source === null
+            ? new Worker(new URL('./bots/native.worker.ts', import.meta.url), { type: 'module' })
+            : new Worker(new URL('./bots/sandbox.worker.ts', import.meta.url), { type: 'module' })
+      }
     } catch {
       return reject(new Error('exception'))
     }

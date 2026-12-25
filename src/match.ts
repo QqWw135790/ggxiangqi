@@ -9,6 +9,20 @@ export type Config = {
 }
 type Forfeit = { winner: Side; reason: 'timeout' | 'illegal' | 'exception' }
 
+// AbortController arrived in Chromium 66. A private event target is sufficient
+// for the same cancellation contract on the earliest Android 8 WebViews.
+function turnController() {
+  if (typeof AbortController !== 'undefined') return new AbortController()
+  const signal = Object.assign(document.createDocumentFragment(), { aborted: false })
+  return {
+    signal,
+    abort() {
+      signal.aborted = true
+      signal.dispatchEvent(new Event('abort'))
+    },
+  }
+}
+
 // Own all mutable turn state here. Only a live turn may change the position;
 // aborting before undo/restart also invalidates replies already in the message queue.
 export class Match {
@@ -16,7 +30,7 @@ export class Match {
   private readonly run: typeof runBot
   private readonly notify: () => void
   private readonly stack: Position[] = [initial()]
-  private task: AbortController | null = null
+  private task: ReturnType<typeof turnController> | null = null
   private timer?: ReturnType<typeof setTimeout>
   private deadline = 0
   private remaining = 0
@@ -107,7 +121,7 @@ export class Match {
   private beginTurn() {
     if (!this.result && !this.paused) {
       if (this.engine) {
-        const task = (this.task = new AbortController())
+        const task = (this.task = turnController())
         const bot = this.engine
         this.timer = setTimeout(
           async () => {

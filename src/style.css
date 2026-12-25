@@ -14,7 +14,10 @@ body {
   width: 100%;
   height: 100%;
   position: fixed;
-  inset: 0;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: 0;
   touch-action: none;
   outline: none;
   cursor: grab;
@@ -24,12 +27,17 @@ body {
 }
 #status {
   position: fixed;
-  inset: 0;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: 0;
   background:
     linear-gradient(to top, rgba(23, 10, 3, 0.8), transparent 24%),
     #23160f url('/window.jpg') center/cover;
-  display: grid;
-  place-items: end center;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  align-items: center;
   padding: 0 1rem 6vh;
   font:
     14px system-ui,
@@ -40,7 +48,10 @@ body {
   --ivory: #fff2d4;
   --glass: rgba(31, 19, 12, 0.56);
   --edge: rgba(255, 227, 179, 0.34);
-  --space: clamp(24px, 3vw, 56px);
+  --space: 24px;
+}
+@supports (width: clamp(24px, 3vw, 56px)) {
+  :root { --space: clamp(24px, 3vw, 56px); }
 }
 [hidden] {
   display: none !important;
@@ -52,7 +63,10 @@ body {
 }
 #hud {
   position: fixed;
-  inset: 0;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: 0;
   display: flex;
   align-items: flex-end;
   justify-content: space-between;
@@ -66,6 +80,7 @@ body {
 }
 h1 {
   margin: 0;
+  font: 32px/1.18 Brush, serif;
   font:
     clamp(32px, 3.2vw, 58px) / 1.18 Brush,
     serif;
@@ -103,8 +118,9 @@ header button {
   width: 44px;
   height: 44px;
   border-radius: 50%;
-  display: grid;
-  place-items: center;
+  display: flex;
+  align-items: center;
+  justify-content: center;
   transition:
     background 0.18s,
     border-color 0.18s,
@@ -165,7 +181,8 @@ kbd {
     serif;
 }
 dialog {
-  width: min(360px, 78vw);
+  width: 78vw;
+  max-width: 360px;
   padding: 20px 24px;
   font-family: system-ui, sans-serif;
   user-select: text;
@@ -240,6 +257,7 @@ p {
     --space: 16px;
   }
   h1 {
+    font-size: 24px;
     font-size: clamp(20px, 6.5vw, 31px);
     line-height: 40px;
   }
@@ -271,4 +289,60 @@ p {
   dl :nth-last-child(-n + 2) {
     display: none;
   }
+}
+
+#recover {
+  margin-top: 15px;
+}
+.lite #scene {
+  background: #23160f url('/window.jpg') center/cover no-repeat;
+}
+.lite #hud {
+  padding: 0 var(--space) 28px;
+  background: linear-gradient(to top, rgba(23, 10, 3, 0.9), transparent 34%);
+}
+.lite #hud nav {
+  display: none;
+}
+#lite-tools {
+  display: flex;
+  align-items: center;
+  pointer-events: auto;
+  font: 13px system-ui, sans-serif;
+  letter-spacing: 0.08em;
+  color: #f3d29c;
+}
+#try-room {
+  position: fixed;
+  top: 16px;
+  left: var(--space);
+  min-height: 44px;
+  padding: 0 12px;
+}
+@media (max-width: 740px) {
+  .lite #hud {
+    padding-bottom: 20px;
+  }
+}
+@media (max-height: 420px), (min-width: 741px) {
+  .lite #hud {
+    padding-bottom: 16px;
+  }
+  .lite #play {
+    bottom: 20px;
+  }
+}
+
+/* Android 8 may support WebGL 2 but lack CSS max(), env() and flex gap. */
+[data-renderer='classic-room'] #hud {
+  padding: 0 var(--space) 18px;
+}
+[data-renderer='classic-room'] #hint {
+  bottom: 104px;
+}
+[data-renderer='classic-room'] nav {
+  gap: 0;
+}
+[data-renderer='classic-room'] nav > button + button {
+  margin-left: 5px;
 }

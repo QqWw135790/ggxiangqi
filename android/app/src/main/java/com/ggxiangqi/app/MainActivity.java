@@ -98,7 +98,8 @@ public final class MainActivity extends Activity {
             getOnBackInvokedDispatcher().registerOnBackInvokedCallback(
                     OnBackInvokedDispatcher.PRIORITY_DEFAULT, this::handleBack);
         }
-        room.loadUrl(ORIGIN + "/index.html");
+        // Some vendor WebViews override their Android version in the user agent.
+        room.loadUrl(ORIGIN + "/index.html" + (Build.VERSION.SDK_INT <= 27 ? "#lite" : ""));
     }
 
     // A same-origin HTTPS address is required for ES modules and both Worker entry points.
@@ -115,6 +116,8 @@ public final class MainActivity extends Activity {
                 headers.put("X-Content-Type-Options", "nosniff");
                 headers.put("Content-Security-Policy", "default-src 'none'; "
                         + "script-src 'self' 'wasm-unsafe-eval'; worker-src 'self'; "
+                        // WebView versions before worker-src use child-src for dedicated workers.
+                        + "child-src 'self'; frame-src 'none'; "
                         + "style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; "
                         + "font-src 'self'; connect-src 'self'; base-uri 'none'; frame-ancestors 'none'");
                 try {

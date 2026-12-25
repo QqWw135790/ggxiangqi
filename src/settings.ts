@@ -1,5 +1,5 @@
 import type { Side } from './rules'
-import { builtInName, maxSourceBytes } from './bot'
+import { builtInName, maxSourceBytes, supportsImports } from './bot'
 import type { Config, Engine } from './match'
 
 export const byId = (id: string) => document.getElementById(id)!
@@ -46,7 +46,7 @@ export function setupOptions(start: (config: Config) => void, onOpen: () => void
     black.parentElement!.hidden = human('black')
     botLimit.parentElement!.hidden = mode === 'local'
     humanLimit.parentElement!.hidden = mode === 'auto'
-    byId('import-link').hidden = mode === 'local'
+    byId('import-link').hidden = !supportsImports || mode === 'local'
     const playing = document.body.classList.contains('playing')
     byId('start').textContent = playing ? '重新开局' : '开始对弈'
     byId('back').textContent = playing ? '返回对局' : '保存并返回'
@@ -59,10 +59,11 @@ export function setupOptions(start: (config: Config) => void, onOpen: () => void
           : '点选棋子，再点目标位置。悔棋会退回到你上次走棋前。'
   }
   function updateList() {
-    byId('bot-list').replaceChildren()
+    byId('bot-list').textContent = ''
     for (const dropdown of [red, black]) {
       const previous = dropdown.value
-      dropdown.replaceChildren(...engines.map((e) => new Option(e.name, e.name)))
+      dropdown.options.length = 0
+      for (const e of engines) dropdown.add(new Option(e.name, e.name))
       dropdown.selectedIndex = Math.max(
         0,
         engines.findIndex((e) => e.name === previous),
@@ -99,9 +100,15 @@ export function setupOptions(start: (config: Config) => void, onOpen: () => void
   dialog
     .querySelectorAll<HTMLButtonElement>('[data-page]')
     .forEach((b) => (b.onclick = () => page(b.dataset.page!)))
+  if (!supportsImports) {
+    byId('import').hidden = true
+    byId('import-status').textContent =
+      '当前系统浏览器不支持安全运行外部 Bot。可使用内置引擎，或更新 Android System WebView 后重试。'
+  }
   byId('import-link').onclick = () => page('bot-info')
   byId('import').onclick = () => file.click()
   file.onchange = async () => {
+    if (!supportsImports) return
     const item = file.files?.[0]
     file.value = ''
     if (!item) return

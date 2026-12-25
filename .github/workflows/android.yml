@@ -88,7 +88,7 @@ jobs:
           if [[ "$GITHUB_REF_TYPE" == tag ]]; then
             tag="$GITHUB_REF_NAME"
             flags=(--verify-tag)
-            notes='安卓正式版。需要 Android 8.0 或更新版本、支持 WebGL 2 的 Android System WebView。'
+            notes='安卓正式版。支持 Android 8.0 及以上，旧版 WebView 默认使用轻量模式。'
           else
             tag="android-$GITHUB_RUN_NUMBER-$GITHUB_RUN_ATTEMPT"
             flags=(--prerelease --target "$GITHUB_SHA")

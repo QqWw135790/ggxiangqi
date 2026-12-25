@@ -12,7 +12,15 @@ import { createTea } from './tea'
 
 async function start() {
   const canvas = document.querySelector('canvas')!
-  const renderer = new T.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' })
+  const lowPower = import.meta.env.CLASSIC || location.hash === '#room'
+  const renderer = new T.WebGLRenderer({
+    canvas,
+    antialias: !lowPower,
+    powerPreference: lowPower ? 'default' : 'high-performance',
+  })
+  renderer.debug.onShaderError = () => {
+    throw Error('WebGL shader compilation failed')
+  }
   renderer.toneMapping = T.ACESFilmicToneMapping
   const scene = new T.Scene()
   const camera = new T.PerspectiveCamera(46, innerWidth / innerHeight, 0.016, 42)
@@ -22,7 +30,7 @@ async function start() {
   const info = gl.getExtension('WEBGL_debug_renderer_info')
   const software =
     !!info && /SwiftShader|llvmpipe|Software/i.test(gl.getParameter(info.UNMASKED_RENDERER_WEBGL))
-  const lighting = lightRoom(scene, renderer, mobile)
+  const lighting = lightRoom(scene, renderer, mobile, lowPower)
   await Promise.all([document.fonts.load('36px Brush'), texturesReady])
   const tea = createTea(),
     board = createBoard(),
@@ -32,7 +40,8 @@ async function start() {
   pine.position.set(-0.959, 0.799, -0.008)
   scene.add(board, tea.group, pine, createRoom(), createFurnishings())
 
-  let last = 0,
+  let ready = false,
+    last = 0,
     pending = false,
     idleTimer = 0
   const controller = cameraController(camera, canvas, request)
@@ -50,7 +59,7 @@ async function start() {
     request()
   })
   function request() {
-    if (!pending) {
+    if (ready && !pending) {
       clearTimeout(idleTimer)
       pending = true
       requestAnimationFrame(frame)
@@ -58,7 +67,7 @@ async function start() {
   }
   function resize() {
     camera.aspect = innerWidth / innerHeight
-    const pixelBudget = mobile ? 1_500_000 : 3_000_000
+    const pixelBudget = lowPower ? 560_000 : mobile ? 1_500_000 : 3_000_000
     renderer.setPixelRatio(
       Math.min(mobile ? 1.6 : 2, devicePixelRatio, Math.sqrt(pixelBudget / (innerWidth * innerHeight))),
     )
@@ -71,30 +80,33 @@ async function start() {
     last = ms
     const still = reduced.matches || software
     const moving = controller.update(still ? 5 : Math.min(dt, 0.12))
-    lighting(still ? 0 : ms / 1000)
-    tea.update(still ? 0 : ms / 1000)
+    const time = still || lowPower ? 0 : ms / 1000
+    lighting(time)
+    tea.update(time)
     renderer.render(scene, camera)
     syncGame()
     if (!still) {
       if (moving) request()
-      else idleTimer = window.setTimeout(request, mobile ? 44 : 26)
+      else if (!lowPower) idleTimer = window.setTimeout(request, mobile ? 44 : 26)
     }
   }
   window.addEventListener('resize', resize)
-  reduced.addEventListener('change', request)
+  if (reduced.addEventListener) reduced.addEventListener('change', request)
+  else reduced.addListener(request)
   canvas.addEventListener('webglcontextrestored', () => {
     renderer.shadowMap.needsUpdate = true
     request()
   })
   resize()
   if (renderer.extensions.has('KHR_parallel_shader_compile')) await renderer.compileAsync(scene, camera)
-  await new Promise<void>((resolve) => requestAnimationFrame(() => resolve()))
+  // Draw the first frame inside the startup promise so GPU failures reach boot.js.
+  ready = true
+  frame(performance.now())
+  if (gl.isContextLost()) throw Error('WebGL context lost during startup')
   setupHud(controller.preset, mobile)
   document.querySelector('#status')!.remove()
 }
 start().catch((error) => {
   console.error(error)
-  const status = document.querySelector('#status')!
-  status.classList.add('error')
-  status.textContent = '无法载入棋室，请检查网络并使用支持 WebGL 2 的浏览器。'
+  window.dispatchEvent(new Event('roomerror'))
 })

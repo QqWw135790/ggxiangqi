@@ -8,11 +8,17 @@
     <link rel="icon" href="./seal.svg" type="image/svg+xml" />
     <link rel="preload" href="./brush.ttf" as="font" type="font/ttf" crossorigin />
     <link rel="stylesheet" href="/src/style.css" />
+    <link rel="stylesheet" href="/src/game.css" />
+    <script src="/boot.js" data-room="./src/main.ts" data-lite="./src/lite.ts"></script>
   </head>
   <body>
     <canvas id="scene" aria-label="可环视的黄昏象棋室" tabindex="0"></canvas>
     <main id="hud">
       <h1>暮光棋室<img src="./seal.svg" alt="" /></h1>
+      <div id="lite-tools" hidden>
+        <span>轻量模式</span>
+        <button id="try-room" class="glass" hidden>尝试 3D 棋室</button>
+      </div>
       <aside id="hint"></aside>
       <nav aria-label="棋室工具">
         <button id="views" aria-label="切换视角" title="切换视角" aria-controls="menu" aria-expanded="false">
@@ -198,7 +204,9 @@ export function chooseMove(position) {
       <p>当前棋局和走子记录将清除。</p>
       <footer><button id="cancel">取消</button><button id="proceed" class="primary">确认</button></footer>
     </dialog>
-    <div id="status" role="status">正在载入棋室…</div>
-    <script type="module" src="/src/main.ts"></script>
+    <div id="status" role="status">
+      <span>正在载入棋室…</span>
+      <button id="recover" class="primary" hidden>进入轻量模式</button>
+    </div>
   </body>
 </html>

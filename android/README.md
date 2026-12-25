@@ -2,7 +2,11 @@
 
 [下载正式版 APK](https://github.com/QqWw135790/ggxiangqi/releases/latest/download/ggxiangqi.apk) · [所有版本和校验文件](https://github.com/QqWw135790/ggxiangqi/releases)
 
-需要 Android 8.0（API 26）或以上、支持 OpenGL ES 3 的设备和可运行 WebGL 2、模块 Worker、WebAssembly 的新版 Android System WebView。遇到加载问题时先更新系统 WebView。首次安装时，安卓可能提示为当前浏览器或文件管理器允许安装应用。
+支持 Android 8.0（API 26）或以上。首次安装时，安卓可能提示为当前浏览器或文件管理器允许安装应用。已安装正式版的用户可直接覆盖升级。
+
+Android 8.x、Chromium 内核低于 100 的系统 WebView 以及缺少 WebGL 2 的设备默认进入轻量模式。可左右拖动窗景，点「开始对弈」进入俯视棋盘。人机、同屏双人、Bot 对战、限时和悔棋均可使用。旧内核只运行内置 Bot，更新系统 WebView 或 Chrome 后可恢复外部引擎导入。
+
+支持 WebGL 2 的设备可点「尝试 3D 棋室」。此时降低渲染分辨率、阴影精度和待机功耗。若 3D 初始化失败，应用自动回到轻量模式。启动时间超过 6 秒时也可手动切换。
 
 应用内置棋室资源和 gpt 6.2 astra，使用本地 HTTPS 源加载，未申请联网或共享存储权限。通过系统文件选择器导入 Bot 或导出示例。返回键依次关闭弹窗、退出对局、退出应用。旋转屏幕保留棋局，切到后台时暂停。应用进程结束后不会保存棋局和外部 Bot。
 

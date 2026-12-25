@@ -3,7 +3,6 @@ import { runBot } from './bot'
 import { byId, setupOptions } from './settings'
 import type { cameraController } from './camera'
 import type { Position } from './rules'
-import './game.css'
 
 const colors = { red: '红方', black: '黑方' }
 const reasons = {
@@ -36,7 +35,7 @@ const glyphs: Record<string, string> = {
 }
 
 export function setupGame(
-  camera: ReturnType<typeof cameraController>,
+  camera: Pick<ReturnType<typeof cameraController>, 'near' | 'step' | 'settled' | 'setPlaying'>,
   showBoard: (position: Position | null, flipped: boolean) => void,
 ) {
   const prompt = byId('play'),
@@ -76,7 +75,7 @@ export function setupGame(
     if (!match) return
     const { board, turn, history, check, legalMoves } = match.current
     const targets = options.showHints() ? legalMoves.filter((m) => m.from === selected).map((m) => m.to) : []
-    const last = options.showLast() ? history.at(-1) : null
+    const last = options.showLast() ? history[history.length - 1] : null
     for (let i = 0; i < 90; i++) {
       const cell = cells[match.flipped ? 89 - i : i],
         piece = board[i]
