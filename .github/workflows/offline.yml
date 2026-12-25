@@ -1,0 +1,25 @@
+name: Publish offline-signed Android v1.0.0
+on:
+  push:
+    branches: [release-offline/v1.0.0]
+permissions:
+  contents: write
+jobs:
+  publish:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - name: Publish the locally signed package for the main source commit
+        working-directory: signed
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          sha256sum -c ggxiangqi.apk.sha256
+          gh release create v1.0.0 ggxiangqi.apk ggxiangqi.apk.sha256 \
+            --target b48e1503b0d794c5f5f32d76ea8f70975a8df920 --latest \
+            --title '暮光棋室 v1.0.0 · Android 正式版' \
+            --notes '下载 ggxiangqi.apk 安装，需 Android 8.0 及以上和支持 WebGL 2 的新版 Android System WebView。含离线 3D 棋室、人机对弈、同屏双人、Bot 自动对战、gpt 6.2 astra 和本地 JS 引擎导入。无联网权限。'
